@@ -1,123 +1,255 @@
-# Storefront
+# Maison Étoile Perfume Storefront
 
-Team-ready scaffold for a product catalog and shopping cart. The product is **not fully implemented**. This repository gives each developer an isolated feature boundary so user stories can be built in parallel with few shared-file merge conflicts.
+A premium fragrance storefront built with Next.js App Router, TypeScript, and Tailwind CSS. The application showcases a perfume catalog, filterable product discovery, persistent guest cart behavior, and a WhatsApp-based checkout flow designed for manual order handling without account creation or online payment.
 
-> Features should own their implementation. Shared code should remain minimal and genuinely reusable.
+## Overview
 
-## Technology stack
+This project is a frontend storefront for a luxury perfume brand. It allows customers to:
 
-- Next.js (App Router)
+- browse fragrance products by search, occasion, scent family, and price range
+- sort products by price ascending and descending
+- view a detailed product page with size selection and gift wrapping options
+- add products to a persistent cart stored in localStorage
+- complete a guest checkout form and send the final order message through WhatsApp
+
+The project follows a feature-based architecture centered around `src/features` to keep each domain isolated and maintainable.
+
+## Tech Stack
+
+- Next.js 16 (App Router)
+- React 19
 - TypeScript
-- React
 - Tailwind CSS
 - TanStack Query
 - Zustand
 - Jest
 - Cypress
-- ESLint
-- Prettier
-- pnpm
+- ESLint + Prettier
 
-No extra libraries were added beyond this stack. Class-name joining is a tiny local helper (`src/lib/utils/cn.ts`) instead of another dependency.
+## Project Structure
 
-## Prerequisites
+```text
+src/
+├── app/
+│   ├── cart/
+│   ├── checkout/
+│   ├── products/
+│   ├── globals.css
+│   ├── layout.tsx
+│   └── providers.tsx
+├── components/
+│   └── shared/
+│       └── Header.tsx
+├── config/
+│   └── env.ts
+├── features/
+│   ├── products/
+│   │   ├── components/
+│   │   ├── hooks/
+│   │   ├── services/
+│   │   ├── types/
+│   │   ├── utils/
+│   │   └── index.ts
+│   ├── cart/
+│   │   ├── components/
+│   │   ├── hooks/
+│   │   ├── store/
+│   │   ├── types/
+│   │   ├── utils/
+│   │   └── index.ts
+│   └── checkout/
+│       ├── components/
+│       ├── types/
+│       ├── utils/
+│       ├── index.ts
+│       └── paths.ts
+├── lib/
+│   ├── api/
+│   └── utils/
+└── public/
+    └── images/products/
+```
 
-- Node.js 20 or later
-- pnpm 10 or later (`corepack enable` is recommended)
+## Core Features
 
-## Installation
+### 1. Product discovery and filtering
+
+The products feature supports:
+
+- search by product name
+- filter by occasion (Birthday, Wedding, Gift, Personal use)
+- filter by scent family (Floral, Woody, Oriental, Fresh)
+- price range filtering via min/max controls
+- sorting by price ascending and descending
+- list and detail views for the fragrance catalog
+
+Relevant files:
+
+- `src/features/products/components/ProductsPage.tsx`
+- `src/features/products/components/ProductFilters.tsx`
+- `src/features/products/components/ProductSearch.tsx`
+- `src/features/products/components/ProductSort.tsx`
+- `src/features/products/hooks/useProductFilters.ts`
+- `src/features/products/services/products.mock.ts`
+
+### 2. Product detail experience
+
+Each product detail page includes:
+
+- product name and price
+- image gallery
+- fragrance notes
+- product availability status
+- bottle size selection
+- optional gift wrapping selection
+
+### 3. Cart state and persistence
+
+The cart is powered by Zustand and persisted with `localStorage` so the basket survives refreshes.
+
+Each cart line stores:
+
+- product ID
+- name
+- selected bottle size
+- gift wrap choice
+- unit price
+- quantity
+- product image
+
+Cart actions include:
+
+- add item
+- increment or decrement quantity
+- remove item
+- calculate subtotal and total
+- preserve cart state between sessions
+
+Relevant files:
+
+- `src/features/cart/store/cart.store.ts`
+- `src/features/cart/hooks/useCart.ts`
+- `src/features/cart/components/CartPage.tsx`
+- `src/features/cart/components/CartItem.tsx`
+- `src/features/cart/components/CartSummary.tsx`
+
+### 4. Guest checkout via WhatsApp
+
+The checkout flow is guest-only and does not require account creation or payment integration.
+
+Checkout form fields:
+
+- Full Name (required)
+- Phone Number (required)
+- Delivery Address (required)
+- Order / Gift Note (optional)
+
+The app builds a prefilled WhatsApp message containing:
+
+- customer information
+- delivery address
+- note message
+- ordered items and size variants
+- gift wrap status
+- final total
+
+It then opens a WhatsApp link in the format:
+
+```text
+https://wa.me/<merchant-phone>?text=<encoded-message>
+```
+
+Relevant files:
+
+- `src/features/checkout/components/CheckoutForm.tsx`
+- `src/features/checkout/utils/whatsapp.utils.ts`
+- `src/features/checkout/types/checkout.types.ts`
+
+## Environment Configuration
+
+Create a `.env.local` file from the example file (if present) and configure the merchant phone used for checkout.
 
 ```bash
-pnpm install
 cp .env.example .env.local
 ```
 
-## Development
+Available variables:
 
-```bash
-pnpm dev
+```env
+NEXT_PUBLIC_WHATSAPP_PHONE=+201000000000
+NEXT_PUBLIC_USE_MOCK_API=true
+NEXT_PUBLIC_API_BASE_URL=
 ```
 
-Open [http://localhost:3000](http://localhost:3000). The home route redirects to `/products`.
+Notes:
 
-## Build
+- `NEXT_PUBLIC_WHATSAPP_PHONE` is used as the default WhatsApp merchant number in the checkout flow.
+- The storefront runs with mock product data by default and does not require a backend service.
 
-```bash
-pnpm build
-pnpm start
-```
+## Local Setup
 
-## Tests
+### Prerequisites
 
-```bash
-pnpm typecheck
-pnpm lint
-pnpm test
-```
+- Node.js 20+
+- npm or pnpm
 
-End-to-end tests need the app running:
+### Install dependencies
 
 ```bash
-pnpm dev
-pnpm test:e2e
-# or
-pnpm cypress:open
+npm install
 ```
 
-## Environment setup
+or
 
-Copy `.env.example` to `.env.local`. Never commit secrets.
+```bash
+pnpm install
+```
 
-| Variable | Purpose |
-| --- | --- |
-| `NEXT_PUBLIC_API_BASE_URL` | Base URL for a future catalog HTTP API. Leave empty while mocks are enabled. |
-| `NEXT_PUBLIC_USE_MOCK_API` | `true` (default) uses in-repo mock product data. Set `false` only when a real API exists. |
+### Run locally
 
-There is **no backend** in this repository. Mock data lives in `src/features/products/services/` and is separate from the HTTP service stub.
+```bash
+npm run dev
+```
 
-## Project architecture
+Then open:
 
 ```text
-app            thin routes — map URLs to features
-  ↓
-features       product capabilities own UI, hooks, services, types, state
-  ↓
-shared UI / lib / config
+http://localhost:3000
 ```
 
-- **Routes stay thin.** Business logic belongs in `src/features/<name>/`.
-- **Features do not import another feature's internals.** If two features must meet, compose them in the route or use that feature's public `index.ts`.
-- **State stays local.** TanStack Query is used for product server/cache reads. Zustand is used only for the cart.
-- **No giant shared files.** Do not add a global `utils.ts`, `store.ts`, `api.ts`, or `types/index.ts`.
+The app redirects from `/` to `/products`.
 
-## Feature structure
+## Available Scripts
 
-```text
-src/features/products/     catalog listing, search, filters, sort, details
-src/features/cart/         cart page, line items, totals, add-to-cart
+```bash
+npm run dev
+npm run build
+npm run start
+npm run typecheck
+npm run test
+npm run lint
+npm run test:e2e
 ```
 
-Each feature follows the same shape:
+## Business Rules and Constraints
 
-```text
-components/   UI for this feature only
-hooks/        feature hooks
-services/     feature API boundaries (products)
-store/        feature client state (cart)
-types/        feature types
-utils/        feature helpers
-index.ts      public API other layers may import
-```
+- No user accounts or authentication
+- No online payment integration
+- All order handling is completed manually through WhatsApp
+- Checkout is designed for guest customers only
 
-See [docs/FEATURE_OWNERSHIP.md](docs/FEATURE_OWNERSHIP.md) for user-story mapping.
+## Notes on Architecture
 
-## Development guidelines
+The codebase is intentionally organized by feature to keep responsibilities bounded and reduce merge conflicts. Shared primitives are kept minimal and centralized only where truly reusable.
 
-1. Pick a user story and open its feature directory.
-2. Implement components, hooks, services, and types **inside that feature**.
-3. Add colocated tests (`*.test.ts` / `*.test.tsx`) next to the code.
-4. Touch `src/app` only when a route needs new wiring.
-5. Import another feature only through its `index.ts`, and only when composition in the route is not enough.
-6. Keep `src/components/ui` limited to primitives used by more than one feature.
-7. Do not move feature code into shared folders "just in case".
-8. Run `pnpm typecheck`, `pnpm lint`, and `pnpm test` before opening a PR.
+This keeps feature work isolated in domains such as:
+
+- `products`
+- `cart`
+- `checkout`
+
+while `app/` acts mostly as thin route composition.
+
+## License
+
+This project is for educational/demo purposes.
