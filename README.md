@@ -1,179 +1,103 @@
 # Maison Étoile Perfume Storefront
 
-A premium fragrance storefront built with Next.js App Router, TypeScript, and Tailwind CSS. The application showcases a perfume catalog, filterable product discovery, persistent guest cart behavior, and a WhatsApp-based checkout flow designed for manual order handling without account creation or online payment.
+Feature-sliced luxury fragrance e-commerce storefront built with Next.js 16 App Router, React 19, TypeScript, and Tailwind CSS v4, featuring persistent guest cart state and prefilled WhatsApp checkout.
 
-## Overview
+- **Repository:** [Felobater-Dawoud/perfume-ecommerce-storefront](https://github.com/Felobater-Dawoud/perfume-ecommerce-storefront)
 
-This project is a frontend storefront for a luxury perfume brand. It allows customers to:
+### Technology Stack
 
-- browse fragrance products by search, occasion, scent family, and price range
-- sort products by price ascending and descending
-- view a detailed product page with size selection and gift wrapping options
-- add products to a persistent cart stored in localStorage
-- complete a guest checkout form and send the final order message through WhatsApp
+| Layer | Technologies | Role |
+| --- | --- | --- |
+| Framework & Routing | Next.js 16.3 (App Router), React 19.2, TypeScript 5 | Thin route composition (`/`, `/products`, `/products/[productId]`, `/cart`, `/checkout`), strict typing |
+| Styling | Tailwind CSS v4 (`@tailwindcss/postcss`) | Utility-first design tokens and responsive storefront layout |
+| Server & Client State | TanStack Query 5, Zustand 5 (`persist` middleware) | Cached catalog queries with mock/HTTP service switching and `localStorage`-persisted cart (`perfume-cart`) |
+| Testing & Code Quality | Jest 30, React Testing Library, Cypress 16, ESLint 9, Prettier 3 | Unit tests for cart/product/class utilities, E2E route coverage, automated formatting and linting |
 
-The project follows a feature-based architecture centered around `src/features` to keep each domain isolated and maintainable.
+---
 
-## Tech Stack
+## 1. Overview & Problem Solved
 
-- Next.js 16 (App Router)
-- React 19
-- TypeScript
-- Tailwind CSS
-- TanStack Query
-- Zustand
-- Jest
-- Cypress
-- ESLint + Prettier
+Boutique and direct-to-consumer fragrance brands in emerging markets frequently operate via manual WhatsApp order fulfillment rather than full online payment gateways and account portals. Standard e-commerce templates introduce unnecessary authentication and checkout friction.
 
-## Project Structure
+`perfume-ecommerce-storefront` provides a production-structured frontend tailored for that operational model:
 
-```text
-src/
-├── app/
-│   ├── cart/
-│   ├── checkout/
-│   ├── products/
-│   ├── globals.css
-│   ├── layout.tsx
-│   └── providers.tsx
-├── components/
-│   └── shared/
-│       └── Header.tsx
-├── config/
-│   └── env.ts
-├── features/
-│   ├── products/
-│   │   ├── components/
-│   │   ├── hooks/
-│   │   ├── services/
-│   │   ├── types/
-│   │   ├── utils/
-│   │   └── index.ts
-│   ├── cart/
-│   │   ├── components/
-│   │   ├── hooks/
-│   │   ├── store/
-│   │   ├── types/
-│   │   ├── utils/
-│   │   └── index.ts
-│   └── checkout/
-│       ├── components/
-│       ├── types/
-│       ├── utils/
-│       ├── index.ts
-│       └── paths.ts
-├── lib/
-│   ├── api/
-│   └── utils/
-└── public/
-    └── images/products/
-```
+- **Zero-Friction Guest Flow:** Customers browse, filter, configure bottle sizes and gift wrapping, and transmit a structured EGP order summary directly to the merchant's WhatsApp without account registration or card entry.
+- **Strict Feature Ownership:** Domain logic is partitioned into isolated feature modules (`products`, `cart`, `checkout`) with explicit ownership boundaries documented in `docs/FEATURE_OWNERSHIP.md`.
+- **Backend-Ready Data Layer:** Catalog requests run against in-repo mock data by default (`NEXT_PUBLIC_USE_MOCK_API=true`) and can switch cleanly to a REST API (`products.http.ts`) through environment configuration alone.
 
-## Core Features
+---
 
-### 1. Product discovery and filtering
+## 2. Key Features & Technical Deep Dive
 
-The products feature supports:
+### Product Discovery & Catalog (`src/features/products/`)
 
-- search by product name
-- filter by occasion (Birthday, Wedding, Gift, Personal use)
-- filter by scent family (Floral, Woody, Oriental, Fresh)
-- price range filtering via min/max controls
-- sorting by price ascending and descending
-- list and detail views for the fragrance catalog
+- **Curated Fragrance Dataset (`products.mock-data.ts`):** Six luxury fragrances (*Fleur de Lune*, *Santal Parchment*, *Noir Cocoon*, *Sol d'Or*, *Atelier Oud*, *Rose Absolute*) across three categories (`pure-extractions`, `private-reserve`, `atelier-oils`), four scent families (`floral`, `woody`, `oriental`, `fresh`), and four occasions (`personal-use`, `wedding`, `gift-sets`, `birthday`).
+- **Filtering, Search & Sorting:** Name search (`ProductSearch`), multi-criteria filtering by occasion, scent family, and min/max price (`ProductFilters`), price ascending/descending sorting (`ProductSort`), and pagination (`ProductPagination`), managed via dedicated custom hooks (`useProducts`, `useProductFilters`, `useProductSearch`, `useProductSort`) and structured TanStack Query keys (`product-query-keys.ts`).
+- **Product Detail Configuration (`/products/[productId]`):** Displays imagery gallery (`ProductImages`), olfactory notes, availability status, bottle volume selector (`50ml`, `100ml`, `200ml`), and optional gift wrapping (`ProductOptions`).
 
-Relevant files:
+### Variant-Aware Persistent Cart (`src/features/cart/`)
 
-- `src/features/products/components/ProductsPage.tsx`
-- `src/features/products/components/ProductFilters.tsx`
-- `src/features/products/components/ProductSearch.tsx`
-- `src/features/products/components/ProductSort.tsx`
-- `src/features/products/hooks/useProductFilters.ts`
-- `src/features/products/services/products.mock.ts`
+- **Zustand Persistence (`cart.store.ts`):** Persists cart lines under the `localStorage` key `perfume-cart` via `createJSONStorage(() => localStorage)`.
+- **Composite Variant Keys (`cart.utils.ts`):** Line IDs are derived from `getCartLineId(productId, selectedOptions)`, allowing the same fragrance in different bottle sizes or gift-wrapping configurations to coexist as distinct cart lines with independent quantity increments, decrements, removal, and subtotal/total calculation.
 
-### 2. Product detail experience
+### Guest WhatsApp Checkout (`src/features/checkout/`)
 
-Each product detail page includes:
+- **Phone Normalization (`whatsapp.utils.ts`):** `normalizeWhatsAppPhone()` strips non-dialing characters, converts `00`-prefixed numbers to E.164 `+` format, and falls back to `NEXT_PUBLIC_WHATSAPP_PHONE`.
+- **Structured Order Encoding:** `formatCheckoutMessage()` composes a Markdown-formatted WhatsApp order payload listing customer name, phone, delivery address, optional gift note, itemized variants (bottle size, quantity, gift-wrap flag, EGP line totals), and order total, opening `https://wa.me/<merchant-phone>?text=<encoded-message>`.
 
-- product name and price
-- image gallery
-- fragrance notes
-- product availability status
-- bottle size selection
-- optional gift wrapping selection
+### Verification Suite
 
-### 3. Cart state and persistence
+- **Unit Tests (Jest — 5 specs):** `src/features/cart/utils/cart.utils.test.ts`, `src/features/products/utils/product.utils.test.ts`, and `src/lib/utils/cn.test.ts`.
+- **End-to-End Tests (Cypress — 2 specs):** `cypress/e2e/routes.cy.ts` verifying storefront routing and navigation flows.
 
-The cart is powered by Zustand and persisted with `localStorage` so the basket survives refreshes.
+---
 
-Each cart line stores:
-
-- product ID
-- name
-- selected bottle size
-- gift wrap choice
-- unit price
-- quantity
-- product image
-
-Cart actions include:
-
-- add item
-- increment or decrement quantity
-- remove item
-- calculate subtotal and total
-- preserve cart state between sessions
-
-Relevant files:
-
-- `src/features/cart/store/cart.store.ts`
-- `src/features/cart/hooks/useCart.ts`
-- `src/features/cart/components/CartPage.tsx`
-- `src/features/cart/components/CartItem.tsx`
-- `src/features/cart/components/CartSummary.tsx`
-
-### 4. Guest checkout via WhatsApp
-
-The checkout flow is guest-only and does not require account creation or payment integration.
-
-Checkout form fields:
-
-- Full Name (required)
-- Phone Number (required)
-- Delivery Address (required)
-- Order / Gift Note (optional)
-
-The app builds a prefilled WhatsApp message containing:
-
-- customer information
-- delivery address
-- note message
-- ordered items and size variants
-- gift wrap status
-- final total
-
-It then opens a WhatsApp link in the format:
+## 3. Repository Structure
 
 ```text
-https://wa.me/<merchant-phone>?text=<encoded-message>
+perfume-ecommerce-storefront/
+├── .env.example                      # Public API & WhatsApp configuration template
+├── cypress/
+│   └── e2e/routes.cy.ts              # Cypress E2E route verification
+├── docs/
+│   └── FEATURE_OWNERSHIP.md          # Domain ownership and user-story map
+├── public/
+│   ├── icons/                        # UI SVG icons
+│   └── images/products/              # Six product photography assets
+├── src/
+│   ├── app/                          # Next.js App Router thin route layer
+│   │   ├── page.tsx                  # Redirects / -> /products
+│   │   ├── layout.tsx                # Root layout and metadata
+│   │   ├── providers.tsx             # TanStack Query provider setup
+│   │   ├── products/                 # Catalog listing and [productId] detail route
+│   │   ├── cart/                     # Cart review route
+│   │   └── checkout/                 # Guest WhatsApp checkout route
+│   ├── components/
+│   │   ├── shared/Header.tsx         # Global storefront navigation bar
+│   │   └── ui/                       # Reusable Button, Input, Select primitives
+│   ├── config/env.ts                 # Typed public environment accessor
+│   ├── features/
+│   │   ├── products/                 # components/, hooks/, services/, types/, utils/
+│   │   ├── cart/                     # components/, hooks/, store/, types/, utils/
+│   │   └── checkout/                 # components/, types/, utils/, paths.ts
+│   └── lib/
+│       ├── api/                      # HTTP client and QueryClient factory
+│       └── utils/                    # Classname merge helper & unit test
+├── jest.config.ts
+├── cypress.config.ts
+├── next.config.ts
+└── package.json
 ```
 
-Relevant files:
+---
 
-- `src/features/checkout/components/CheckoutForm.tsx`
-- `src/features/checkout/utils/whatsapp.utils.ts`
-- `src/features/checkout/types/checkout.types.ts`
+## 4. Environment Configuration
 
-## Environment Configuration
-
-Create a `.env.local` file from the example file (if present) and configure the merchant phone used for checkout.
+Copy `.env.example` to `.env.local` and configure the merchant WhatsApp number and data-source mode:
 
 ```bash
 cp .env.example .env.local
 ```
-
-Available variables:
 
 ```env
 NEXT_PUBLIC_WHATSAPP_PHONE=+201000000000
@@ -181,75 +105,42 @@ NEXT_PUBLIC_USE_MOCK_API=true
 NEXT_PUBLIC_API_BASE_URL=
 ```
 
-Notes:
+- Set `NEXT_PUBLIC_USE_MOCK_API=false` and provide `NEXT_PUBLIC_API_BASE_URL` (without trailing slash) only when connecting to a live backend API.
+- Do not place private credentials in `NEXT_PUBLIC_*` variables, as they are bundled into browser code.
 
-- `NEXT_PUBLIC_WHATSAPP_PHONE` is used as the default WhatsApp merchant number in the checkout flow.
-- The storefront runs with mock product data by default and does not require a backend service.
+---
 
-## Local Setup
+## 5. Local Setup & Usage
 
 ### Prerequisites
 
-- Node.js 20+
-- npm or pnpm
+- Node.js `>= 20` and `pnpm` (recommended, pinned to `pnpm@10.28.1`) or `npm`
 
-### Install dependencies
-
-```bash
-npm install
-```
-
-or
+### Install and Run
 
 ```bash
+git clone https://github.com/Felobater-Dawoud/perfume-ecommerce-storefront.git
+cd perfume-ecommerce-storefront
+
 pnpm install
+pnpm dev
 ```
 
-### Run locally
+Open `http://localhost:3000` (automatically redirects to `/products`).
+
+### Quality & Test Commands
 
 ```bash
-npm run dev
+pnpm typecheck      # TypeScript strict check (tsc --noEmit)
+pnpm lint           # ESLint across the repository
+pnpm format:check   # Prettier verification
+pnpm test           # Run Jest unit tests
+pnpm test:e2e       # Run Cypress E2E suite headless
+pnpm build          # Compile Next.js production build
 ```
 
-Then open:
-
-```text
-http://localhost:3000
-```
-
-The app redirects from `/` to `/products`.
-
-## Available Scripts
-
-```bash
-npm run dev
-npm run build
-npm run start
-npm run typecheck
-npm run test
-npm run lint
-npm run test:e2e
-```
-
-## Business Rules and Constraints
-
-- No user accounts or authentication
-- No online payment integration
-- All order handling is completed manually through WhatsApp
-- Checkout is designed for guest customers only
-
-## Notes on Architecture
-
-The codebase is intentionally organized by feature to keep responsibilities bounded and reduce merge conflicts. Shared primitives are kept minimal and centralized only where truly reusable.
-
-This keeps feature work isolated in domains such as:
-
-- `products`
-- `cart`
-- `checkout`
-
-while `app/` acts mostly as thin route composition.
+---
 
 ## License
 
-This project is for educational/demo purposes.
+Built for portfolio and educational demonstration purposes.
